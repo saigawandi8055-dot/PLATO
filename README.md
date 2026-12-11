@@ -1,223 +1,216 @@
-# PLATO / Ambrosia 🏛️ — "Fuel Like a God"
+# PLATO | Fitness & Nutrition Platform
 
-> A production-ready, local-first nutrition & hydration progressive web application (PWA) upgraded with an **Obsidian & Aurum luxury palette**, a **cinematic philosopher scroll experience**, **local-first Supabase cloud synchronization**, and **tiered Gemini 2.5 Flash AI vision**. Grounded in empirical college Community Engagement Program (CEP) research from Pune, India.
+**PLATO**, also known as **Ambrosia** within the application, is a nutrition and wellness web application that helps users build healthier routines through daily goal tracking, food logging, hydration monitoring, and AI-assisted nutrition tools.
 
----
+PLATO follows an offline-first approach: core tracking features work without an account or an active internet connection. Optional Supabase integration adds authentication and cloud synchronization for signed-in users.
 
-## 🏛️ 1. High-Level Architecture
+## Table of Contents
 
-Ambrosia is architected as an **offline-first, cloud-synchronized** progressive web application. Dexie (IndexedDB) acts as the single source of truth for all client-side UI rendering, while background synchronization transparently mirrors modifications to Supabase PostgreSQL when an account is connected.
+- [Overview](#overview)
+- [Key Features](#key-features)
+- [Architecture](#architecture)
+- [Technology Stack](#technology-stack)
+- [Getting Started](#getting-started)
+- [Environment Configuration](#environment-configuration)
+- [Supabase Setup](#supabase-setup)
+- [Available Scripts](#available-scripts)
+- [Project Structure](#project-structure)
+- [Security & Privacy](#security--privacy)
+- [Project Context](#project-context)
 
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                        CLIENT LAYER (Next.js 16)                       │
-│                                                                        │
-│   Obsidian & Aurum Design System (WCAG AA Certified)                   │
-│   Cinematic Academy of Ambrosia (Lenis + Framer Motion + Web Speech)   │
-│   Reactive UI Hooks (Zustand + Dexie React Hooks)                      │
-└─────────────────────────────────┬──────────────────────────────────────┘
-                                  │ Direct Sub-millisecond Reads & Writes
-                                  ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│                   LOCAL STORAGE LAYER (IndexedDB / Dexie v3)           │
-│                                                                        │
-│   • Database per user: `ambrosia-guest` or `ambrosia-${userId}`        │
-│   • Version 3 Schema: Multiple health goals (`goals` table) with sync  │
-│   • Automatic Legacy v1/v2 profile targets migration to active goal    │
-│   • Strictly local secrets: userApiKey is never sent to cloud          │
-└─────────────────────────────────┬──────────────────────────────────────┘
-                                  │ Debounced (1.5s) / Online / Tab-focus
-                                  ▼
-┌────────────────────────────────────────────────────────────────────────┐
-│                 BIDIRECTIONAL SYNC ENGINE (Local-First)                │
-│                                                                        │
-│   • Push: Local changes since lastSyncAt -> Supabase `user_data`       │
-│   • Pull: Remote changes since lastSyncAt -> Dexie tables              │
-│   • Conflict Resolution: Deterministic Last-Write-Wins (LWW)           │
-│   • Status Indicators: Synced, Syncing, Offline, Error Retry           │
-└──────────────────┬─────────────────────────────────┬───────────────────┘
-                   │ RLS Policy (auth.uid() = user_id)│
-                   ▼                                 ▼
-┌──────────────────────────────────────┐ ┌───────────────────────────────┐
-│       SUPABASE POSTGRESQL CLOUD      │ │   GEMINI 2.5 FLASH AI PIPELINE│
-│                                      │ │                               │
-│  • Row-Level Security (RLS)          │ │ • Vision Food Plate Scanner   │
-│  • `user_data` JSONB table           │ │ • Dionysus Divine Swap Engine │
-│  • Touch trigger for `updated_at`    │ │ • Athena Strategic AI Coach   │
-│  • Google OAuth + Magic Link Auth    │ │ • Tiered Abuse Limit Engine   │
-└──────────────────────────────────────┘ └───────────────────────────────┘
-```
+## Overview
 
----
+Staying consistent with a healthy lifestyle requires accessible nutrition information and practical daily tracking. PLATO brings personal health goals, food and hydration logging, and AI-assisted nutrition guidance into a single application.
 
-## 🔑 2. Environment Variables Reference
+The project is built around three principles:
 
-Ambrosia gracefully degrades when API keys or credentials are not provided. The entire food database, manual logging, water amphora, and theme systems operate 100% offline without any keys.
+- **Accessibility** — Core tracking is available in guest mode, with no mandatory account.
+- **Personalization** — Users can define and manage multiple health goals, each with its own daily targets.
+- **Continuity** — Data is stored locally first, so the app remains usable offline, with optional cloud sync when an account is connected.
 
-| Variable | Type | Required? | Example Value | Description |
-|---|---|---|---|---|
-| `GROQ_API_KEY` | String | Optional | `gsk_...` | Free ultra-fast Groq LPU API key for Llama 3.2 11B Vision meal scanning and Llama 3.3 70B Athena coaching. |
-| `GEMINI_API_KEY` | String | Optional | `AIzaSyD...` | Optional Google Gemini Flash API key for vision and text fallbacks. |
-| `GEMINI_MODEL` | String | Optional | `gemini-1.5-flash` | The Gemini model identifier. Defaults to `gemini-1.5-flash`. |
-| `NEXT_PUBLIC_SUPABASE_URL` | String | Optional | `https://xyz.supabase.co` | Your Supabase project URL. If omitted, app runs in standalone guest mode. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | String | Optional | `eyJhbGciOi...` | Supabase public anonymous API key for browser client authentication & sync. |
+## Key Features
 
-> **Security Mandate**: Never prefix `GROQ_API_KEY` or `GEMINI_API_KEY` with `NEXT_PUBLIC_`. Keys are strictly invoked inside server route handlers (`/api/scan`, `/api/swap`, `/api/coach`, `/api/plan`, `/api/parse-meal`). Users may also supply their own key in **Settings**, stored strictly in local IndexedDB.
+### Personalized Health Goals
 
----
+Create and manage multiple goals — including Fat Loss, Muscle Gain, Maintenance, Endurance, Longevity, and General Wellness — switch between active goals, archive goals when they are complete, and track daily calorie, protein, fiber, and water targets for each one.
 
-## ⚡ 3. Core Features & Research Origin
+### Food & Nutrition Tracking
 
-Ambrosia originated from an empirical **Community Engagement Program (CEP)** study (*"Analysing Eating Habits & Food Choices"*, 50 respondents in Pune, India, ages 18–25):
-* **80% eat fast food for taste**
-* **50% cite lack of time** as their primary obstacle
-* **Only 38% eat breakfast daily**
-* **Only 34% eat fruits & vegetables daily**
-* **64% are actively willing to transform their diet**
+Log daily meals, browse an Indian food database with regional options, and record portions using familiar units such as rotis, pieces, and katoris. Nutritional intake is monitored against the targets set by the active goal.
 
-### Key Capabilities
-1. **Multiple Health Goals ("My Goals")**: Create, fine-tune, switch between, or archive multiple concurrent health goals (Fat Loss, Muscle Gain, Maintenance, Endurance, Longevity, General Wellness) directly inside the app. No forced onboarding wizard upon signup or login. Zero-goal state runs immediately on standard adult defaults (2,000 kcal, 60g protein, 25g fiber, 2,500ml water) with an interactive top-bar goal switcher.
-2. **Divine Swap (Dionysus)**: Alchemical fast-food replacer that generates 3 high-protein, high-fiber alternatives under 10 minutes matching the taste profile of cravings (samosas, pizza, Maggi, street food).
-3. **Weekly Junk Budget**: Guilt-free treat budgeting without shaming.
-4. **Indian Food Intelligence**: 125+ regional Indian foods with portion sizing in katoris, rotis, and pieces.
-5. **Cinematic Landing Page ("The Academy of Ambrosia")**: 10 scroll-pinned scenes featuring 6 original Greek philosopher line-art SVGs (Plato, Aristotle, Socrates, Epicurus, Pythagoras, Heraclitus) with spoken Delphic maxims via the Web Speech API and gold dust particles.
-6. **Obsidian & Aurum Luxury System**: Dark luxury basalt with Aurum gold (`#D4AF37`), Ivory text, and five dynamic themes (`obsidian`, `marble`, `aegean`, `amethyst`, `auto`), with verified WCAG AA contrast.
-7. **Tiered AI Abuse Protection**:
-   * Guests: 5 scans/day per IP with friendly HTTP 429 sign-in prompt.
-   * Signed-in accounts: High burst allowances.
-   * Personal API keys (`x-user-key`): Unlimited usage bypassing server quotas.
+### Hydration Tracking
 
----
+Record daily water intake and monitor progress toward the hydration target alongside nutrition tracking.
 
-## 🛠️ 4. Local Development Setup
+### AI-Assisted Nutrition Tools
 
-### 1. Clone & Install
+Configurable AI features include a food scanner for image-based food analysis, Divine Swap for craving-based meal alternatives, and an AI Nutrition Coach for nutrition-related guidance. AI integration uses Groq, with an optional Google Gemini fallback, and requires API configuration to function.
+
+### Offline-First Experience
+
+Local data is stored in the browser using IndexedDB via Dexie. The application works in guest mode without registration and keeps core tracking available without cloud connectivity.
+
+### Authentication & Cloud Synchronization
+
+Optional Supabase authentication, including Google OAuth when enabled, with cloud synchronization for signed-in accounts and Row-Level Security policies restricting access to each user's own records.
+
+### Interface & Experience
+
+An Obsidian and Aurum-inspired visual design, multiple themes (Obsidian, Marble, Aegean, Amethyst, and Auto), an animated landing experience, and interactive transitions throughout.
+
+## Architecture
+
+PLATO uses a local-first architecture with optional cloud services layered on top.
+
+| Layer            | Responsibility                         | Technology          |
+| ---------------- | -------------------------------------- | ------------------- |
+| Presentation     | User interface and interactions        | Next.js, React      |
+| State Management | Application state                      | Zustand             |
+| Local Database   | Offline data storage                   | Dexie, IndexedDB    |
+| Cloud Backend    | Authentication and synchronization     | Supabase            |
+| AI Services      | Food analysis and nutrition assistance | Groq, Google Gemini |
+
+**Data flow**
+
+1. Users interact with the application through the Next.js interface.
+2. Core application data is stored locally using IndexedDB and Dexie.
+3. When cloud synchronization is configured, supported data syncs with Supabase.
+4. AI-powered features communicate with the configured AI services through application server routes.
+
+## Technology Stack
+
+| Category                 | Technologies            |
+| ------------------------ | ----------------------- |
+| Frontend Framework       | Next.js 16              |
+| UI Library               | React 19                |
+| Programming Language     | TypeScript              |
+| Styling                  | Tailwind CSS 4          |
+| State Management         | Zustand                 |
+| Local Database           | Dexie, IndexedDB        |
+| Authentication & Cloud   | Supabase                |
+| AI Integration           | Groq API, Google Gemini |
+| Animation                | Framer Motion, Lenis    |
+| Data Visualization       | Recharts                |
+| Validation               | Zod                     |
+| Testing                  | Vitest                  |
+| Code Quality             | ESLint                  |
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js
+- npm
+- Git
+
+### 1. Clone the repository
+
 ```bash
-git clone <repository-url>
-cd ambrosia
+git clone https://github.com/saigawandi8055-dot/PLATO.git
+cd PLATO
+```
+
+### 2. Install dependencies
+
+```bash
 npm install
 ```
 
-### 2. Configure Environment Variables
-Copy `.env.example` to `.env.local`:
+### 3. Configure environment variables
+
+Create a local environment file from the provided example:
+
+**Windows PowerShell**
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+**macOS / Linux**
+
 ```bash
 cp .env.example .env.local
 ```
-Fill in your credentials:
-```env
-GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-1.5-flash
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-```
 
-### 3. Verification Suite
-Run the rigorous verification suite before starting development:
-```bash
-# 1. Run all unit tests (Contrast ratios, redirect safety, LWW sync, nutrition targets)
-npm test
+Then open `.env.local` and add the credentials for any services you want to enable. See [Environment Configuration](#environment-configuration).
 
-# 2. Run ESLint (Strict Next.js & React 19 standards)
-npm run lint
+### 4. Run the application
 
-# 3. Type check
-npx tsc --noEmit
-
-# 4. Production build test
-npm run build
-```
-
-### 4. Run Development Server
 ```bash
 npm run dev
 ```
+
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
----
+## Environment Configuration
 
-## 🗄️ 5. Supabase Setup Guide
+PLATO's core local tracking features run without any external API credentials. Integrations are optional and configured through `.env.local`:
 
-### 1. Create a Supabase Project
-1. Log in to [supabase.com](https://supabase.com) and create a new project.
-2. Note your **Project URL** and **anon public API Key** under **Settings → API**.
+| Variable                        | Purpose                                   |
+| ------------------------------- | ----------------------------------------- |
+| `GROQ_API_KEY`                  | API key for Groq AI services              |
+| `GROQ_MODEL`                    | Configured Groq model                     |
+| `GROQ_TEXT_MODEL`               | Model used for text-related AI tasks      |
+| `GROQ_VISION_MODEL`             | Model configured for vision-related tasks |
+| `GEMINI_API_KEY`                | Optional Google Gemini API key            |
+| `GEMINI_MODEL`                  | Gemini model identifier                   |
+| `NEXT_PUBLIC_SUPABASE_URL`      | Supabase project URL                      |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase public anonymous key             |
+| `NEXT_PUBLIC_ENABLE_GOOGLE`     | Optional Google OAuth toggle              |
 
-### 2. Execute Database Schema & RLS Policies
-Navigate to the **SQL Editor** in your Supabase dashboard and execute the contents of `supabase/schema.sql`:
+> **Note:** Keep private API keys in server-side environment variables only. Never expose secret keys through `NEXT_PUBLIC_` variables, and never commit `.env.local` to the repository.
 
-```sql
--- Ambrosia PLATO V2 Cloud Sync Schema for Supabase
-create table if not exists public.user_data (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
-  table_name text not null,
-  record_id text not null,
-  payload jsonb not null,
-  client_updated_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  deleted boolean not null default false,
-  unique (user_id, table_name, record_id)
-);
+## Supabase Setup
 
-alter table public.user_data enable row level security;
+Supabase is optional and is used for authentication and cloud synchronization. To configure it:
 
-create policy "select own" on public.user_data for select using ((select auth.uid()) = user_id);
-create policy "insert own" on public.user_data for insert with check ((select auth.uid()) = user_id);
-create policy "update own" on public.user_data for update using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
-create policy "delete own" on public.user_data for delete using ((select auth.uid()) = user_id);
+1. Create a project on [Supabase](https://supabase.com/).
+2. Open the project's API settings.
+3. Copy the Project URL and public anonymous key into `.env.local`.
+4. Open the Supabase SQL Editor and run the script at `supabase/schema.sql`.
+5. Configure the required authentication providers and redirect URLs in the Supabase dashboard.
 
-create index if not exists user_data_sync_idx on public.user_data (user_id, updated_at);
-create index if not exists user_data_lookup_idx on public.user_data (user_id, table_name, record_id);
+The application remains fully usable in local guest mode without this setup.
 
-create or replace function public.touch_updated_at() returns trigger language plpgsql as $$
-begin
-  new.updated_at = now();
-  return new;
-end $$;
+## Available Scripts
 
-drop trigger if exists user_data_touch on public.user_data;
-create trigger user_data_touch before insert or update on public.user_data
-for each row execute function public.touch_updated_at();
+| Command         | Description                    |
+| --------------- | ------------------------------ |
+| `npm run dev`   | Starts the development server  |
+| `npm run build` | Creates a production build     |
+| `npm run start` | Starts the production server   |
+| `npm run lint`  | Runs ESLint                    |
+| `npm test`      | Executes the Vitest test suite |
+
+## Project Structure
+
+```text
+PLATO/
+├── public/                 # Static assets
+├── src/                    # Main application source code
+├── supabase/               # Supabase database configuration
+│   └── schema.sql
+├── .env.example            # Environment variable template
+├── .gitignore              # Git ignored files
+├── package.json            # Dependencies and scripts
+├── package-lock.json       # Dependency lock file
+├── next.config.ts          # Next.js configuration
+├── eslint.config.mjs       # ESLint configuration
+└── README.md               # Project documentation
 ```
 
-### 3. Configure Google OAuth (Optional)
-1. Go to the [Google Cloud Console](https://console.cloud.google.com/) → **APIs & Services → Credentials**.
-2. Create an **OAuth 2.0 Client ID** (Web application).
-3. Under **Authorized redirect URIs**, add your Supabase Auth callback URI:
-   `https://<your-project-ref>.supabase.co/auth/v1/callback`
-4. Copy the **Client ID** and **Client Secret**.
-5. In Supabase Dashboard, go to **Authentication → Providers → Google**, enable the provider, paste your Client ID and Client Secret, and save.
-6. Under **Authentication → URL Configuration**, add your application site URL (e.g. `http://localhost:3000` for local or `https://your-domain.vercel.app` for production).
+## Security & Privacy
+
+- Private API credentials remain server-side only.
+- Local application data is stored in the browser using IndexedDB.
+- Supabase Row-Level Security policies restrict access to each user's own cloud records.
+- `.env.local` must never be committed to the public repository.
+- AI-powered functionality requires the appropriate service configuration.
+
+## Project Context
+
+PLATO was developed as part of a Community Engagement Program examining eating habits and food choices among young adults in Pune, India. The project explores how digital tools, personalized tracking, and AI-assisted features can support more informed everyday nutrition habits.
 
 ---
 
-## 🚢 6. Production Deployment Guide
-
-### Deploying to Vercel (Recommended)
-1. Push your code to GitHub, GitLab, or Bitbucket.
-2. Go to [vercel.com/new](https://vercel.com/new) and import the repository.
-3. In **Settings → Environment Variables**, add:
-   * `GEMINI_API_KEY`: Your Gemini API key.
-   * `GEMINI_MODEL`: `gemini-1.5-flash`
-   * `NEXT_PUBLIC_SUPABASE_URL`: Your Supabase project URL.
-   * `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Your Supabase anon key.
-4. Click **Deploy**. Vercel will build and deploy the app with automatic edge caching and PWA service workers.
-
-### Deploying to Netlify
-1. Connect your repository to [Netlify](https://app.netlify.com).
-2. Set **Build command** to `npm run build` and **Publish directory** to `.next`.
-3. Add the `@netlify/plugin-nextjs` plugin if prompted.
-4. Configure the environment variables (`GEMINI_API_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`).
-
----
-
-## 🩺 7. Medical & Nutritional Advisory
-
-Ambrosia provides lifestyle, motivational, and educational tracking grounded in Mifflin-St Jeor metabolic equations. It is not clinical diagnostic software.
-* **Safety Caloric Floors**: Enforces minimum daily thresholds of 1,500 kcal for biological males and 1,200 kcal for biological females.
-* **Adolescent & Underweight Guards**: Minors (<18 years) and users with BMI < 18.5 are barred from aggressive weight-loss protocols and advised to consult clinical health practitioners.
-
----
-
-## 📜 8. License
-
-MIT License. Developed for the Community Engagement Program (CEP) research initiative.
+**Repository:** [github.com/saigawandi8055-dot/PLATO](https://github.com/saigawandi8055-dot/PLATO)
