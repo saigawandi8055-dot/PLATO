@@ -1,5 +1,20 @@
 import type { Metadata, Viewport } from "next";
+import { Cinzel, Inter } from "next/font/google";
 import "./globals.css";
+
+const cinzel = Cinzel({
+  subsets: ["latin"],
+  variable: "--font-cinzel",
+  display: "swap",
+  weight: ["400", "600", "700", "800", "900"],
+});
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+  weight: ["300", "400", "500", "600", "700"],
+});
 
 export const metadata: Metadata = {
   title: "PLATO | Ambrosia — Fuel Like a God",
@@ -36,18 +51,9 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      style={{
-        "--font-cinzel": "'Cinzel', Georgia, 'Times New Roman', serif",
-        "--font-inter": "'Inter', Arial, Helvetica, sans-serif",
-      } as React.CSSProperties}
+      className={`${cinzel.variable} ${inter.variable}`}
     >
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
         <script
           dangerouslySetInnerHTML={{
             __html: `
